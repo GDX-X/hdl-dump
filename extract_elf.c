@@ -51,7 +51,7 @@ static int find_entry(iin_t *image, iso_extent_t directory, const char *name,
     int has_version = strchr(name, ';') != NULL;
     while (directory.size > 0) {
         const char *data;
-        u_int32_t length;
+        u_int32_t length, offset;
         int result = read_blocks(image, directory.lba++, 1, &data, &length);
         if (result != RET_OK)
             return result;
@@ -59,17 +59,19 @@ static int find_entry(iin_t *image, iso_extent_t directory, const char *name,
             length = directory.size;
         directory.size -= length;
 
-        for (u_int32_t offset = 0; offset < length;) {
+        for (offset = 0; offset < length;) {
             const unsigned char *record = (const unsigned char *)data + offset;
             unsigned int record_size = record[0];
+            const char *entry_name;
+            size_t entry_length;
             if (record_size == 0)
                 break;
             if (record_size < 34 || record_size > length - offset ||
                 record[32] > record_size - 33)
                 return RET_BAD_ISOFS;
 
-            const char *entry_name = (const char *)record + 33;
-            size_t entry_length = record[32];
+            entry_name = (const char *)record + 33;
+            entry_length = record[32];
             if (!has_version) {
                 const char *version = memchr(entry_name, ';', entry_length);
                 if (version)
@@ -98,7 +100,8 @@ static void default_filename(const char *boot_name, char filename[16])
         (boot_name[4] == '_' || boot_name[4] == '-') &&
         strspn(boot_name + 5, "0123456789") == 3 && boot_name[8] == '.' &&
         strspn(boot_name + 9, "0123456789") == 2) {
-        for (size_t i = 0; i < length; ++i)
+        size_t i;
+        for (i = 0; i < length; ++i)
             filename[i] = (char)toupper((unsigned char)boot_name[i]);
         filename[length] = '\0';
     } else {
@@ -109,7 +112,10 @@ static void default_filename(const char *boot_name, char filename[16])
 static int find_boot_elf(iin_t *image, iso_extent_t *elf, char filename[16])
 {
     const char *data;
-    u_int32_t length;
+    u_int32_t length, offset;
+    iso_extent_t directory, config;
+    char contents[65537];
+    char *line;
     int result = read_blocks(image, 16, 1, &data, &length);
     if (result != RET_OK)
         return result;
@@ -117,18 +123,15 @@ static int find_boot_elf(iin_t *image, iso_extent_t *elf, char filename[16])
         (unsigned char)data[156] < 34)
         return RET_BAD_ISOFS;
 
-    iso_extent_t directory = {
-        get_u32(data + 158) + (unsigned char)data[157], get_u32(data + 166)
-    };
-    iso_extent_t config;
+    directory.lba = get_u32(data + 158) + (unsigned char)data[157];
+    directory.size = get_u32(data + 166);
     result = find_entry(image, directory, "SYSTEM.CNF", 0, &config);
     if (result != RET_OK)
         return result;
     if (config.size == 0 || config.size > 65536)
         return RET_BAD_SYSCNF;
 
-    char contents[65537];
-    for (u_int32_t offset = 0; offset < config.size;) {
+    for (offset = 0; offset < config.size;) {
         result = read_blocks(image, config.lba++, 1, &data, &length);
         if (result != RET_OK)
             return result;
@@ -139,7 +142,8 @@ static int find_boot_elf(iin_t *image, iso_extent_t *elf, char filename[16])
     }
     contents[config.size] = '\0';
 
-    for (char *line = strtok(contents, "\r\n"); line; line = strtok(NULL, "\r\n")) {
+    for (line = strtok(contents, "\r\n"); line; line = strtok(NULL, "\r\n")) {
+        char *path, *separator;
         line += strspn(line, " \t");
         if (compare_names(line, "BOOT2", 5) != 0)
             continue;
@@ -151,10 +155,9 @@ static int find_boot_elf(iin_t *image, iso_extent_t *elf, char filename[16])
         if (compare_names(line, "cdrom0:", 7) && compare_names(line, "cdrom1:", 7) &&
             compare_names(line, "cdrom:", 6))
             return RET_BAD_SYSCNF;
-        char *path = strchr(line, ':') + 1;
+        path = strchr(line, ':') + 1;
         path += strspn(path, "\\/");
         path[strcspn(path, " \t")] = '\0';
-        char *separator;
         while ((separator = strpbrk(path, "\\/")) != NULL) {
             *separator = '\0';
             result = find_entry(image, directory, path, 1, &directory);
@@ -172,6 +175,7 @@ static int write_boot_elf(iin_t *image, iso_extent_t elf, const char *output)
 {
     const char *data;
     u_int32_t length;
+    int file;
     int result = read_blocks(image, elf.lba, 1, &data, &length);
     if (result != RET_OK)
         return result;
@@ -180,7 +184,7 @@ static int write_boot_elf(iin_t *image, iso_extent_t elf, const char *output)
         return RET_NOT_PS_CDVD;
     }
 
-    int file = file_open(output, O_WRONLY | BINARY_MODE | O_CREAT | O_EXCL, 0666);
+    file = file_open(output, O_WRONLY | BINARY_MODE | O_CREAT | O_EXCL, 0666);
     if (file < 0) {
         perror(output);
         return RET_NOT_ALLOWED;
@@ -194,8 +198,8 @@ static int write_boot_elf(iin_t *image, iso_extent_t elf, const char *output)
         }
         elf.size -= bytes;
         if (elf.size != 0) {
-            elf.lba += length / IIN_SECTOR_SIZE;
             u_int32_t count = (elf.size - 1) / IIN_SECTOR_SIZE + 1;
+            elf.lba += length / IIN_SECTOR_SIZE;
             if (count > IIN_NUM_SECTORS)
                 count = IIN_NUM_SECTORS;
             result = read_blocks(image, elf.lba, count, &data, &length);
@@ -216,12 +220,13 @@ int extract_elf(const dict_t *config, const char *device, const char *game,
                 const char *output)
 {
     char input[4096];
+    iin_t *image = NULL;
+    int result;
     int length = snprintf(input, sizeof(input), "%s@%s", game, device);
     if (length < 0 || (size_t)length >= sizeof(input) || strchr(game, '@'))
         return RET_BAD_FORMAT;
 
-    iin_t *image = NULL;
-    int result = iin_hio_probe_path_read_only(config, input, &image);
+    result = iin_hio_probe_path_read_only(config, input, &image);
     if (result == RET_OK) {
         iso_extent_t elf;
         char filename[16];
