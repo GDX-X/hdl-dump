@@ -176,8 +176,7 @@ static int probe_win32(const char *path, hio_t **hio, int read_only)
 #endif
         if (result == OSAL_OK) {
             osal_handle_t device;
-            result = read_only ? osal_open(device_name, &device, 0)
-                               : osal_open_device_for_writing(device_name, &device);
+            result = read_only ? osal_open(device_name, &device, 0) : osal_open_device_for_writing(device_name, &device);
             if (result == OSAL_OK) {
                 *hio = win32_alloc(device);
                 if (*hio != NULL)

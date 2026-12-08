@@ -211,8 +211,7 @@ static int probe_path(const dict_t *dict, const char *path,
     if (pos != NULL && pos - path < 256) {
         const char *device = pos + 1;
         hio_t *hio = NULL;
-        result = read_only ? hio_win32_probe_read_only(device, &hio)
-                           : hio_probe(dict, device, &hio);
+        result = read_only ? hio_win32_probe_read_only(device, &hio) : hio_probe(dict, device, &hio);
         if (result == RET_OK && hio != NULL) {
             /*@only@*/ apa_toc_t *toc = NULL;
             result = apa_toc_read_ex(hio, &toc);

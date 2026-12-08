@@ -68,7 +68,7 @@
 
 #define CSVPRINT            (1 << 1)
 #define CDVD_INFO_NEW_STYLE (1 << 2)
-#define HDL_TOC_PARTITIONS (1 << 3)
+#define HDL_TOC_PARTITIONS  (1 << 3)
 
 /* command names */
 #define CMD_QUERY "query"
@@ -78,8 +78,8 @@
 #if defined(INCLUDE_COMPARE_IIN_CMD)
 #define CMD_COMPARE_IIN "compare_iin"
 #endif
-#define CMD_TOC     "toc"
-#define CMD_HDL_TOC "hdl_toc"
+#define CMD_TOC      "toc"
+#define CMD_HDL_TOC  "hdl_toc"
 #define CMD_HDL_TOC2 "hdl_toc2"
 #if defined(INCLUDE_MAP_CMD)
 #define CMD_MAP "map"
@@ -96,7 +96,7 @@
 #if defined(INCLUDE_INFO_CMD)
 #define CMD_HDL_INFO "info"
 #endif
-#define CMD_HDL_EXTRACT    "extract"
+#define CMD_HDL_EXTRACT     "extract"
 #define CMD_HDL_EXTRACT_ELF "extract_elf"
 
 int extract_elf(const dict_t *config, const char *device, const char *game,

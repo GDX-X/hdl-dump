@@ -8,26 +8,27 @@
 
 #if defined(_BUILD_WIN32)
 #include <io.h>
-#define file_open _open
-#define file_write _write
-#define file_close _close
+#define file_open     _open
+#define file_write    _write
+#define file_close    _close
 #define compare_names _strnicmp
-#define BINARY_MODE _O_BINARY
+#define BINARY_MODE   _O_BINARY
 #else
 #include <strings.h>
 #include <unistd.h>
-#define file_open open
-#define file_write write
-#define file_close close
+#define file_open     open
+#define file_write    write
+#define file_close    close
 #define compare_names strncasecmp
-#define BINARY_MODE 0
+#define BINARY_MODE   0
 #endif
 
 #include "byteseq.h"
 #include "iin_hio.h"
 #include "retcodes.h"
 
-typedef struct {
+typedef struct
+{
     u_int32_t lba;
     u_int32_t size;
 } iso_extent_t;
@@ -179,7 +180,9 @@ static int write_boot_elf(iin_t *image, iso_extent_t elf, const char *output)
     int result = read_blocks(image, elf.lba, 1, &data, &length);
     if (result != RET_OK)
         return result;
-    if (elf.size < 4 || memcmp(data, "\x7f" "ELF", 4) != 0) {
+    if (elf.size < 4 || memcmp(data, "\x7f"
+                                     "ELF",
+                               4) != 0) {
         fprintf(stderr, "BOOT2 does not point to an ELF file.\n");
         return RET_NOT_PS_CDVD;
     }
