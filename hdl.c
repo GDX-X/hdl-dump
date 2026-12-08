@@ -1249,11 +1249,15 @@ int hdl_read_game_alloc_table(hio_t *hio,
                       0x00101000 / 512 + slice_index * SLICE_2_OFFS);
     int result = hio->read(hio, sect, 2, buffer, &len);
     if (result == OSAL_OK) {
+        if (len != sizeof(buffer))
+            return RET_BAD_APA;
         if (get_u32(buffer) == 0xdeadfeed) { /* 0xdeadfeed magic found */
             const u_int32_t *data = (u_int32_t *)(buffer + 0x00f5);
             u_int32_t i;
 
             gat->count = buffer[0x00f0];
+            if (gat->count == 0 || gat->count > sizeof(gat->part) / sizeof(gat->part[0]))
+                return RET_BAD_APA;
             gat->size_in_kb = 0;
             for (i = 0; i < gat->count; ++i) {
                 gat->part[i].start = get_u32(data + (i * 3 + 1)) << 8;

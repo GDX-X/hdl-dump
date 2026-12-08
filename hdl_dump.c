@@ -97,6 +97,10 @@
 #define CMD_HDL_INFO "info"
 #endif
 #define CMD_HDL_EXTRACT    "extract"
+#define CMD_HDL_EXTRACT_ELF "extract_elf"
+
+int extract_elf(const dict_t *config, const char *device, const char *game,
+                const char *output);
 #define CMD_HDL_INJECT_CD  "inject_cd"
 #define CMD_HDL_INJECT_DVD "inject_dvd"
 #define CMD_HDL_INSTALL    "install"
@@ -1655,6 +1659,11 @@ show_usage_and_exit(const char *app_path,
          "display information about HDL partition", NULL,
          "hdd1: \"tekken tag tournament\"", "192.168.0.10 Tekken", 0},
 #endif
+        {CMD_HDL_EXTRACT_ELF, "device name [output_file]",
+         "extract only the PS2 boot ELF from an HDL partition",
+         "Defaults to the startup ID as the filename in the current folder.",
+         "hdd6: \"GTA Vice City\"", NULL, 0},
+
         {CMD_HDL_EXTRACT, "device name output_file",
          "extract application image from HDL partition", NULL,
          "hdd1: \"tekken tag tournament\" c:\\tekken.iso", NULL, 0},
@@ -2177,6 +2186,13 @@ int main(int argc, char *argv[])
                                    argv[2], argv[3]);
         }
 #endif /* INCLUDE_INFO_CMD defined? */
+
+        else if (caseless_compare(command_name, CMD_HDL_EXTRACT_ELF)) {
+            if (argc != 4 && argc != 5)
+                show_usage_and_exit(argv[0], CMD_HDL_EXTRACT_ELF);
+            handle_result_and_exit(extract_elf(config, argv[2], argv[3], argc == 5 ? argv[4] : NULL),
+                                   argv[2], argv[3]);
+        }
 
         else if (caseless_compare(command_name, CMD_HDL_EXTRACT)) { /* extract game image from a HDL partition */
             if (argc != 5)

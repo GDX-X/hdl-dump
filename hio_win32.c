@@ -162,9 +162,7 @@ win32_alloc(osal_handle_t device) /*@allocates result@*/ /*@defines result@*/
 
 
 /**************************************************************/
-int hio_win32_probe(const dict_t *config,
-                    const char *path,
-                    hio_t **hio)
+static int probe_win32(const char *path, hio_t **hio, int read_only)
 {
     int result = RET_OK;
 
@@ -178,7 +176,8 @@ int hio_win32_probe(const dict_t *config,
 #endif
         if (result == OSAL_OK) {
             osal_handle_t device;
-            result = osal_open_device_for_writing(device_name, &device);
+            result = read_only ? osal_open(device_name, &device, 0)
+                               : osal_open_device_for_writing(device_name, &device);
             if (result == OSAL_OK) {
                 *hio = win32_alloc(device);
                 if (*hio != NULL)
@@ -192,4 +191,15 @@ int hio_win32_probe(const dict_t *config,
         }
     }
     return (result);
+}
+
+int hio_win32_probe(const dict_t *config, const char *path, hio_t **hio)
+{
+    (void)config;
+    return probe_win32(path, hio, 0);
+}
+
+int hio_win32_probe_read_only(const char *path, hio_t **hio)
+{
+    return probe_win32(path, hio, 1);
 }

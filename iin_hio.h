@@ -34,6 +34,9 @@ int iin_hio_probe_path(const dict_t *config,
                        const char *path,
                        /*@special@*/ iin_p_t *iin) /*@allocates *iin@*/ /*@defines *iin@*/;
 
+int iin_hio_probe_path_read_only(const dict_t *config, const char *path,
+                                 iin_t **iin);
+
 C_END
 
 #endif /* _IIN_HIO_H defined? */

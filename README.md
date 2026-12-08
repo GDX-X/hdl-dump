@@ -26,6 +26,18 @@ A UDP-based network server is available, based on the SMAP driver released by @s
 
 _**Note**: You might need to punch a hole in your firewall for incoming UDP from port 12345._
 
+## Extracting the PS2 boot ELF
+
+```text
+hdl_dump extract_elf hdd6: "GTA Vice City"
+```
+
+Use the game title or the HDL partition name. The command reads the boot path
+from `SYSTEM.CNF` and copies only that executable. It uses the startup ID as
+the filename (for example, `SLES_123.45`) or `boot` if the executable has no
+recognized ID. An optional final argument sets the output path. The source is
+opened read-only and an existing output file is preserved.
+
 ## Compilation
 
 First of all, you have to update your PS2SDK.

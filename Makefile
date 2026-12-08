@@ -55,7 +55,7 @@ CFLAGS = -Wall -ansi -pedantic -Wno-long-long
 LDFLAGS =
 
 # iin_hdloader.c iin_net.c
-SOURCES = hdl_dump.c \
+SOURCES = hdl_dump.c extract_elf.c \
 	apa.c common.c progress.c hdl.c isofs.c aligned.c \
 	iin_img_base.c iin_optical.c iin_iso.c iin_cdrwin.c \
 	iin_nero.c iin_gi.c iin_iml.c iin_probe.c iin_hio.c \

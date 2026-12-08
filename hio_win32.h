@@ -36,6 +36,8 @@ int hio_win32_probe(const dict_t *config,
                     const char *path,
                     /*@special@*/ hio_p_t *hio) /*@allocates *hio@*/ /*@defines *hio@*/;
 
+int hio_win32_probe_read_only(const char *path, hio_t **hio);
+
 C_END
 
 #endif /* _HIO_WIN32_H defined? */
